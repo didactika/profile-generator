@@ -162,7 +162,9 @@ test("services reach the profile once one can be had, and their page says how", 
   ], { images: { "didactika/api": "1.0.0" } });
   const page = listing(data, "services");
 
-  assert.match(readme(data), /<b>1<\/b> published[\s\S]*ghcr\.io/);
+  assert.match(readme(data), /alt="Services: 1 service, 1 published"/);
+  assert.doesNotMatch(readme(data), /ghcr\.io/);
+  assert.match(page, /Pull its container image from ghcr\.io\./);
   assert.doesNotMatch(readme(data), /in development/);
   assert.match(page, /docker pull ghcr\.io\/didactika\/api:1\.0\.0/);
   assert.match(page, /\| Service \| What it does \| Version \| License \|/);

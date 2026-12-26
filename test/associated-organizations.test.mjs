@@ -344,6 +344,8 @@ test("renders only sections enabled by profile data", () => {
   assert.doesNotMatch(output, /^## /m);
 });
 
+const real = new Links("didactika", "main");
+
 const renderGroups = (count) => {
   const localized = (value) => ({ en: value, es: value });
   const content = new Content({
@@ -370,28 +372,35 @@ const renderGroups = (count) => {
   const links = {
     profileEn: "https://github.com/didactika", profileEs: "https://example.com/es",
     tabBar: () => "", projectPage: (id, _locale, view = "published") => `https://example.com/${id}/${view}`,
+    inlinePicture: real.inlinePicture, responsivePicture: real.responsivePicture, assets: real.assets,
   };
   return new ReadmePage({
     content, data: { repos: [], contributors: [] }, links, locale: "en", stamp: "2026-08-12",
   }).render();
 };
 
-const cellSizes = (output) => [...output.matchAll(/<td (\S+) valign/g)].map((match) => match[1]);
+const cards = (output) => [...output.matchAll(/card-(\w+)-en-light\.svg" width="(\d+)"/g)].map((match) => [match[1], match[2]]);
 
-test("sizes project cards two to a row without resizing the columns for an odd one", () => {
-  const half = 'width="50%"';
-
-  assert.deepEqual(cellSizes(renderGroups(1)), ['width="100%"']);
-  assert.deepEqual(cellSizes(renderGroups(2)), [half, half]);
-  assert.deepEqual(cellSizes(renderGroups(3)), [half, half, 'colspan="2"']);
-  assert.deepEqual(cellSizes(renderGroups(4)), [half, half, half, half]);
-  assert.equal(renderGroups(4).match(/<tr>/g).length, 2);
+test("draws one card per group as a link to its listing, without a table", () => {
+  assert.deepEqual(cards(renderGroups(1)), [["npm", "560"]]);
+  assert.deepEqual(cards(renderGroups(3)), [["npm", "272"], ["moodle", "272"], ["tools", "272"]]);
+  assert.match(renderGroups(1), /<source media="\(max-width: 600px\)" srcset="[^"]*card-npm-narrow-en-light\.svg">/);
+  assert.doesNotMatch(renderGroups(3), /<table>|narrow/);
+  assert.match(renderGroups(3), /<a href="https:\/\/example\.com\/npm\/published"><picture>/);
 });
 
-test("links each count and leaves out what has nothing in it", () => {
+test("breaks four cards into two pairs", () => {
+  const rows = (count) => renderGroups(count).split("<br>").map((part) => cards(part).length).filter(Boolean);
+
+  assert.deepEqual(rows(2), [2]);
+  assert.deepEqual(rows(3), [3]);
+  assert.deepEqual(rows(4), [2, 2]);
+});
+
+test("names a group with nothing in it without any figure", () => {
   const output = renderGroups(3);
 
   assert.doesNotMatch(output, /Browse/);
-  assert.doesNotMatch(output, /<b>0<\/b>/, "states with nothing in them are left out");
+  assert.match(output, /alt="Packages"/);
   assert.doesNotMatch(output, /in development/i);
 });
