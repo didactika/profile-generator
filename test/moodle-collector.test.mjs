@@ -40,6 +40,7 @@ test("collector reads what a Moodle plugin supports from the version.php of each
       if (path.endsWith("/contributors?per_page=100")) return [];
       if (path.endsWith("/stats/commit_activity")) return [];
       if (path.endsWith("/releases?per_page=100")) return [];
+      if (path.includes("/commits?since=")) return [];
       throw new Error(`Unexpected GitHub request: ${path}`);
     },
   };
@@ -91,6 +92,7 @@ test("collector does not look for version.php in a repository that is not a Mood
       if (path.endsWith("/contributors?per_page=100")) return [];
       if (path.endsWith("/stats/commit_activity")) return [];
       if (path.endsWith("/releases?per_page=100")) return [];
+      if (path.includes("/commits?since=")) return [];
       throw new Error(`Unexpected GitHub request: ${path}`);
     },
   };
@@ -131,6 +133,7 @@ function githubWith(plugins) {
       if (path.endsWith("/contributors?per_page=100")) return [];
       if (path.endsWith("/stats/commit_activity")) return [];
       if (path.endsWith("/releases?per_page=100")) return [];
+      if (path.includes("/commits?since=")) return [];
       throw new Error(`Unexpected GitHub request: ${path}`);
     },
   };
