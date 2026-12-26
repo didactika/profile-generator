@@ -116,7 +116,7 @@ test("the plugins that are not in the Moodle directory are on a page of their ow
   // The published page has only what is published, and the count of the rest is the way to the other page.
   assert.match(published, /### local_listed/);
   assert.doesNotMatch(published, /local_unlisted/);
-  assert.match(published, /<a href="https:\/\/github\.com\/didactika\/\.github\/blob\/main\/profile\/projects\/moodle-unpublished\.md"><b>1<\/b> unpublished<\/a>/);
+  assert.match(published, /<a href="https:\/\/github\.com\/didactika\/\.github\/blob\/main\/profile\/projects\/moodle-unpublished\.md#in-development"><b>1<\/b> in development<\/a>/);
   // The other page has the same three views for what is not, and a way back.
   assert.match(unpublished, /# Moodle plugins · Unpublished plugins/);
   assert.match(unpublished, /Not in the Moodle plugins directory yet\./);
@@ -142,7 +142,7 @@ test("a group with nothing published still has its page, and the unpublished one
   const repos = [repo("moodle-local_unlisted", { moodleLines: [{ branch: "main", supported: [503, 503] }] })];
 
   assert.doesNotMatch(page("moodle", repos), /### local_unlisted/);
-  assert.match(page("moodle", repos), /<b>1<\/b> unpublished/);
+  assert.match(page("moodle", repos), /<b>1<\/b> in development/);
   assert.match(unpublishedPage("moodle", repos), /<p><b>1 plugin<\/b> · Moodle <code>5\.3<\/code><\/p>/);
 });
 
@@ -155,7 +155,7 @@ test("the Spanish pages are the same pages in Spanish", () => {
 
   assert.match(html, /## Encuentra un plugin/);
   assert.match(html, /## ¿Qué funciona en mi Moodle\?/);
-  assert.match(html, /<b>1<\/b> sin publicar/);
+  assert.match(html, /<b>1<\/b> en desarrollo/);
   assert.match(html, /<b>Moodle compatible:<\/b> <code>5\.3<\/code>/);
   assert.match(page("moodle", repos, "es", "unpublished"), /# Plugins de Moodle · Plugins sin publicar/);
 });
@@ -233,7 +233,7 @@ test("the packages that are not on npm are on a page of their own, without an in
   const published = page("npm", repos);
   const unpublished = unpublishedPage("npm", repos);
 
-  assert.match(published, /<p><b>2 packages<\/b> · <a [^>]*npm-unpublished\.md"><b>1<\/b> unpublished<\/a><\/p>/);
+  assert.match(published, /<p><b>2 packages<\/b> · <a [^>]*npm-unpublished\.md#in-development"><b>1<\/b> in development<\/a><\/p>/);
   assert.doesNotMatch(published, /moodle-client/);
   assert.match(unpublished, /# NPM packages · Unpublished packages/);
   assert.match(unpublished, /Not on npm yet\./);

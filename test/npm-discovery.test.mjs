@@ -125,6 +125,8 @@ test("collector keeps only published packages owned by their repositories", asyn
       if (path.endsWith("/stats/commit_activity")) return [];
       if (path.endsWith("/releases?per_page=100")) return [];
       if (path.endsWith("/releases/latest")) return null;
+      if (path.endsWith("/contents/version.php")) return null;
+      if (path.includes("/commits?since=")) return [];
       throw new Error(`Unexpected GitHub request: ${path}`);
     },
   };
@@ -159,4 +161,5 @@ test("collector keeps only published packages owned by their repositories", asyn
   assert.equal(data.repos[1].packages, undefined);
   assert.equal(data.repos[2].packages, undefined);
   assert.match(warnings[0], /does not point to resilientmq\/mismatch/);
+  assert.equal(warnings.filter((w) => w.includes("no evidence")).length, 2);
 });

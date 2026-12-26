@@ -56,13 +56,15 @@ test("aggregates repositories from associated organizations", async () => {
       }
       if (path.endsWith("/releases?per_page=100")) return [{}];
       if (path.endsWith("/releases/latest")) return null;
+      if (path.endsWith("/contents/version.php")) return null;
+      if (path.includes("/commits?since=")) return [];
       throw new Error(`Unexpected GitHub request: ${path}`);
     },
   };
 
   const collector = new ProfileCollector({
     github,
-    log: { step() {}, detail() {} },
+    log: { step() {}, detail() {}, warn() {} },
   });
   const data = await collector.collect(["didactika", "resilientmq"]);
 
@@ -72,10 +74,8 @@ test("aggregates repositories from associated organizations", async () => {
   assert.equal(data.organizations[1].description, "Reliable event processing");
   assert.equal(data.organizations[1].avatar, "resilient-avatar");
   assert.equal(data.contributors[0].contributions, 20);
-  assert.deepEqual(data.perRepo, [
-    { name: "prisma-entity", value: 10 },
-    { name: "resilientmq/core", value: 10 },
-  ]);
+  assert.equal(data.repositoryCount, 2);
+  assert.equal(data.commits30d, 0);
   assert.ok(calls.includes("/repos/resilientmq/core/stats/commit_activity"));
 });
 
@@ -378,6 +378,6 @@ test("renders project groups side by side, lets an unpaired group span the row a
   assert.equal((output.match(/<td width="100%"/g) || []).length, 1);
   assert.match(output, /<tr>\s*<td width="50%"[\s\S]*<td width="50%"[\s\S]*<\/tr>/);
   assert.doesNotMatch(output, /Browse/);
-  assert.match(output, /<a href="https:\/\/example\.com\/npm\/published"><b>0<\/b> published<\/a>/);
+  assert.doesNotMatch(output, /<b>0<\/b>/, "states with nothing in them are left out");
   assert.doesNotMatch(output, /in development/i);
 });

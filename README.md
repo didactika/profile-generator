@@ -10,10 +10,14 @@ also the reference example of everything this tool expects to find.
 
 ## What it draws
 
-- A headline strip: repositories, contributors, commits in the last 12
-  months, stars, releases.
-- Code by language, repositories by licence, commits by day of week, commits
-  by repository — ranked horizontal bars, animated in on load.
+- A headline strip: repositories, contributors, commits in the last 30 days
+  and 12 months, stars, releases.
+- Code by language, repositories by licence and commits by day of week — ranked
+  horizontal bars, animated in on load.
+- The last 30 days, day by day: commits per day, and a row of day cells for each
+  of the most recently active repositories.
+- When there are no commits in the last 30 days, that chart and its headline
+  figure are left out until there are.
 - Fifty-two weeks of commit activity, as a line that draws itself.
 - An EN/ES tab bar, and one listing page per project group, built to be scanned:
   an index with one line for each project, a compatibility matrix for the
@@ -112,30 +116,48 @@ A Moodle plugin is shown by its component (`local_demo`), which its
 (`moodle-local_demo`) gives. A repository whose description is only its name is
 shown without a description rather than repeating the name.
 
-#### Published and unpublished
+#### Publication rules
 
-What people can find where they look for it is on one page, and what they
-cannot is on another (`moodle.md` and `moodle-unpublished.md`, and the same for
-the other groups and for each language), both with the same index, matrix and
-cards. The unpublished page exists only when something is unpublished. On the
-profile the groups are cards side by side, and their two counts are the links to
-the two pages:
+All of them live in `lib/publication.mjs`.
 
-- a **plugin is published** when the Moodle plugins directory has its component.
-  The directory is read once per run from the list Moodle publishes for programs
-  (`download.moodle.org/api/1.3/pluglist.php`), not page by page: the pages of
-  moodle.org answer a rapid succession of requests, or one from the servers of
-  GitHub Actions, with a 429 or a 403. A directory that cannot be read stops the
-  run instead of turning every plugin into an unpublished one;
-- a **package is published** when the npm registry has it and its metadata
-  points back to the repository.
+**What appears.** Only public repositories that are not archived, not forks and
+not `.github` or `profile-generator`. A private repository never appears and is
+never counted.
 
-An unpublished project has no Moodle.org or npm link and no install command; it
-can be used from its repository. The published page links to the unpublished one from its count.
+**Kind.** The organisation's `project-type` custom property. Where it is empty,
+the evidence in the repository: a `version.php` that reads as a plugin makes it a
+`moodle-plugin`; otherwise a `package.json` that is not private, whose name is on
+npm and points back to the repository, makes it an `npm-package`. A public
+repository with neither is not listed as a project, and the run warns about it.
+A repository whose `version.php` still says `PLUGINTYPE_PLUGINNAME` is the
+unfilled template and is not a project.
 
-A repository whose `version.php` still says `PLUGINTYPE_PLUGINNAME` as its
-component is the unfilled template of the plugins, not a plugin, and is not
-listed at all.
+**State.**
+
+| State | Meaning |
+|---|---|
+| Published | In the catalogue people install from: the Moodle plugins directory (`download.moodle.org/api/1.3/pluglist.php`), npm, or for a `service` a public image at `ghcr.io/<owner>/<repo>` |
+| Released | Has a GitHub release, but is not in the catalogue |
+| In development | Neither |
+
+A catalogue that cannot be read stops the run; it never turns a published
+project into an unpublished one. For ghcr.io, a denied token or an unknown name
+is a real "no image".
+
+Each group has a page for what is published and, when there is anything else, a
+second one (`<group>-unpublished.md`) with a section for released projects and
+one for those in development. The profile cards count each state, leaving out
+the empty ones. A group of services has a card only once one of them is
+published or released.
+
+**Figures.** They count the primary organisation and
+`associatedOrganizations`; repositories of `memberOrganizations` are listed as
+projects but stay out of every figure. An answer GitHub does not give, after the
+retries, stops the run instead of counting as zero.
+
+A listed project without a description is warned about; write one in
+`projects`. `contributors.exclude` lists logins never shown as contributors, and
+`sections.metrics.recentRows` sets the rows of the 30-day chart (8 by default).
 
 #### What a Moodle plugin supports
 
@@ -173,11 +195,11 @@ and downloads, and its licence.
 | `PROFILE_FIXTURE` | Render from a saved JSON snapshot instead of calling the API — for working on layout without spending request budget. |
 | `PROFILE_DUMP` | Write the collected data to this path, to create a fixture. |
 | `PROFILE_BRANCH` | Branch the asset URLs are pinned to (default `main`). |
-| `PROFILE_GENERATOR_URL` | Where the credit line in the footer points (default: this repository). |
+| `PROFILE_GENERATOR_URL` | Where the credit line in the footer points (default: the GitHub repository this checkout was cloned from). |
 
-A run never renders zeros in place of real figures: if the GitHub API is
-rate-limited, it throws instead of writing a page with the budget it ran out
-of.
+A run never renders zeros in place of real figures: if the GitHub API does not
+answer with the data, after waiting out rate limits and statistics still being
+computed, it throws instead of writing the page.
 
 Run the dependency-free test suite with:
 
@@ -207,8 +229,8 @@ lib/
   strings.mjs                the handful of words the SVGs draw in each language
   content.mjs                 content.json wrapped
   moodle-plugin.mjs            version.php parsing and the Moodle releases that exist
-  publication.mjs                 whether a plugin or a package is published where people look for it
-  sources/                     GitHubClient, NpmRegistryClient, MoodleDirectoryClient, ProfileCollector
+  publication.mjs                 which repositories appear, their kind and their state
+  sources/                     GitHub, npm, Moodle directory and ghcr.io clients, and the collector
   drawings/                     Drawing and its subclasses — one class per picture
   pages/                         Links, ReadmePage, ProjectPage, Badges, listing (index and matrix)
   output-directory.mjs            writes files and sweeps whatever it did not write
