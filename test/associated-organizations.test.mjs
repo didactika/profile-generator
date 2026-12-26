@@ -344,7 +344,7 @@ test("renders only sections enabled by profile data", () => {
   assert.doesNotMatch(output, /^## /m);
 });
 
-test("renders project groups side by side, lets an unpaired group span the row and links each count", () => {
+const renderGroups = (count) => {
   const localized = (value) => ({ en: value, es: value });
   const content = new Content({
     org: { login: "didactika", name: "Didactika", tagline: localized("Tagline") },
@@ -363,20 +363,34 @@ test("renders project groups side by side, lets an unpaired group span the row a
       { id: "npm", label: localized("Packages"), blurb: localized("Libraries") },
       { id: "moodle", label: localized("Moodle"), blurb: localized("Plugins") },
       { id: "tools", label: localized("Tools"), blurb: localized("Utilities") },
-    ],
+      { id: "apps", label: localized("Apps"), blurb: localized("Applications") },
+    ].slice(0, count),
     projects: [], founders: [],
   });
   const links = {
     profileEn: "https://github.com/didactika", profileEs: "https://example.com/es",
     tabBar: () => "", projectPage: (id, _locale, view = "published") => `https://example.com/${id}/${view}`,
   };
-  const output = new ReadmePage({
+  return new ReadmePage({
     content, data: { repos: [], contributors: [] }, links, locale: "en", stamp: "2026-08-12",
   }).render();
+};
 
-  assert.equal((output.match(/<td width="50%"/g) || []).length, 2);
-  assert.equal((output.match(/<td width="100%"/g) || []).length, 1);
-  assert.match(output, /<tr>\s*<td width="50%"[\s\S]*<td width="50%"[\s\S]*<\/tr>/);
+const cellSizes = (output) => [...output.matchAll(/<td (\S+) valign/g)].map((match) => match[1]);
+
+test("sizes project cards two to a row without resizing the columns for an odd one", () => {
+  const half = 'width="50%"';
+
+  assert.deepEqual(cellSizes(renderGroups(1)), ['width="100%"']);
+  assert.deepEqual(cellSizes(renderGroups(2)), [half, half]);
+  assert.deepEqual(cellSizes(renderGroups(3)), [half, half, 'colspan="2"']);
+  assert.deepEqual(cellSizes(renderGroups(4)), [half, half, half, half]);
+  assert.equal(renderGroups(4).match(/<tr>/g).length, 2);
+});
+
+test("links each count and leaves out what has nothing in it", () => {
+  const output = renderGroups(3);
+
   assert.doesNotMatch(output, /Browse/);
   assert.doesNotMatch(output, /<b>0<\/b>/, "states with nothing in them are left out");
   assert.doesNotMatch(output, /in development/i);
