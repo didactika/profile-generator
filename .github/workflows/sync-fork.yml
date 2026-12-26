@@ -1,0 +1,46 @@
+name: Sync fork
+
+# Keeps the copy of another organisation identical to this repository. The file is the same everywhere, because a fork
+# that changed it would no longer be a plain copy: here the job does nothing, and in a fork it brings `main` up to date.
+# A fork must have no commits of its own; if it has any, the job fails instead of merging them.
+
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-fork
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Bring main up to date
+        run: |
+          parent=$(gh api "repos/$REPOSITORY" --jq .parent.full_name)
+          owner=${REPOSITORY%%/*}
+          ahead=$(gh api "repos/$parent/compare/main...$owner:main" --jq .ahead_by)
+          if [ "$ahead" != "0" ]; then
+            echo "::error::This fork has $ahead commits of its own. Move them to $parent."
+            exit 1
+          fi
+          if ! gh api -X POST "repos/$REPOSITORY/merge-upstream" -f branch=main --jq .message; then
+            echo "::error::GitHub did not accept the update. The token of a workflow cannot bring changes to workflow files: run 'gh repo sync $REPOSITORY' once."
+            exit 1
+          fi
+
+      # GitHub turns off the schedule of a repository after 60 days without activity; enabling it again restarts the count.
+      - name: Keep the schedule on
+        run: gh api -X PUT "repos/$REPOSITORY/actions/workflows/sync-fork.yml/enable"

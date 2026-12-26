@@ -185,6 +185,16 @@ Run the dependency-free test suite with:
 node --test
 ```
 
+## One copy per organisation
+
+This repository is the only one where the generator is developed. Every other organisation keeps a fork of it and its
+workflow uses that fork, so each one owns what it runs. A fork carries no changes of its own: what differs between
+organisations (words, colours, sections, projects) lives in the `content.json` of their `.github` repository.
+
+[`sync-fork.yml`](.github/workflows/sync-fork.yml) brings the fork up to date every day and does nothing here. To set up a
+new fork, enable its workflows once in the Actions tab. A change to a workflow file has to be brought by a person, with
+`gh repo sync <owner>/profile-generator`, because GitHub does not let the token of a workflow write workflow files.
+
 ## Structure
 
 ```
