@@ -277,7 +277,7 @@ test("leaves the 30-day chart and figure out until there are commits", async (t)
     };
   };
 
-  for (const [commits, charts, figures] of [[[commit("2026-12-26T01:00:00Z")], 4, 6], [[], 0, 5], [[commit("2026-12-26T01:00:00Z")], 4, 6]]) {
+  for (const [commits, charts, figures] of [[[commit("2026-12-26T01:00:00Z")], 8, 6], [[], 0, 5], [[commit("2026-12-26T01:00:00Z")], 8, 6]]) {
     const result = await render(commits);
 
     assert.equal(result.charts, charts);
@@ -285,6 +285,30 @@ test("leaves the 30-day chart and figure out until there are commits", async (t)
     assert.equal(result.kpi, charts > 0);
     assert.equal(result.readme.includes("recent-en"), charts > 0);
   }
+});
+
+test("serves a narrow drawing to phones, the wide dark one first", () => {
+  const picture = links.picture("recent-en", "Recent", "100%", "recent-narrow-en");
+  const sources = [...picture.matchAll(/<source media="([^"]+)" srcset="[^"]*\/([\w-]+)\.svg">/g)]
+    .map((match) => [match[1], match[2]]);
+
+  assert.deepEqual(sources, [
+    ["(min-width: 601px) and (prefers-color-scheme: dark)", "recent-en-dark"],
+    ["(prefers-color-scheme: dark)", "recent-narrow-en-dark"],
+    ["(max-width: 600px)", "recent-narrow-en-light"],
+  ]);
+  assert.match(picture, /<img alt="Recent" src="[^"]*\/recent-en-light\.svg" width="100%">/);
+});
+
+test("draws the narrow charts on a phone-sized canvas, all thirty days included", () => {
+  const theme = new Theme("light");
+  const days = Array.from({ length: 30 }, () => 1);
+  const recent = { start: "2026-11-27", total: days, rows: [{ label: "only", days, lastCommit: "2026-12-26T01:00:00Z" }] };
+  const svg = new RecentChart(theme, recent, "en", STRINGS.en, "t", { narrow: true }).render();
+
+  assert.match(svg, /viewBox="0 0 360 /);
+  assert.equal(svg.match(/class="column"/g).length, 30);
+  assert.equal(svg.match(/>\d+ (Nov|Dec)</g).length, 2);
 });
 
 test("warns about listed projects without a description", () => {
