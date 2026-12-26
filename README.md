@@ -18,6 +18,7 @@ also the reference example of everything this tool expects to find.
   commits by day of week as seven columns, animated in on load.
 - The last 30 days, day by day: commits per day, and a row of day cells for each
   of the most recently active repositories.
+- The charts that span the page have a second, narrow drawing for phones.
 - When there are no commits in the last 30 days, that chart and its headline
   figure are left out until there are.
 - Fifty-two weeks of commit activity, as a line that draws itself.
