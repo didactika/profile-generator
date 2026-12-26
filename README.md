@@ -12,8 +12,10 @@ also the reference example of everything this tool expects to find.
 
 - A headline strip: repositories, contributors, commits in the last 30 days
   and 12 months, stars, releases.
-- Code by language, repositories by licence and commits by day of week — ranked
-  horizontal bars, animated in on load.
+- One card per project group, linking to its listing: what it is, how many
+  projects it holds and how many are published, released or in development.
+- Code by language and repositories by licence as ranked horizontal bars, and
+  commits by day of week as seven columns, animated in on load.
 - The last 30 days, day by day: commits per day, and a row of day cells for each
   of the most recently active repositories.
 - When there are no commits in the last 30 days, that chart and its headline
